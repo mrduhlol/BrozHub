@@ -99,3 +99,12 @@ input[type="range"].pulp-slider::-webkit-slider-thumb {
 input[type="range"].pulp-slider:hover::-webkit-slider-thumb {
   background: #c4ff00;
 }
+
+@keyframes vinyl-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-vinyl-spin {
+  animation: vinyl-spin 18s linear infinite;
+}
