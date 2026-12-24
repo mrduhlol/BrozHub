@@ -4,6 +4,7 @@ import {
   Copy,
   Crown,
   Headphones,
+  ListMusic,
   LogOut,
   Plus,
   Plug,
@@ -46,7 +47,6 @@ export default function RoomView({ initialRoom, onLeave }) {
 
   const isHost = room.hostSocketId === socket.id;
 
-  // Room state listeners
   useEffect(() => {
     const onState = (nextRoom) => setRoom(nextRoom);
     const onNowPlaying = (nowPlaying) => {
@@ -62,7 +62,6 @@ export default function RoomView({ initialRoom, onLeave }) {
     };
   }, []);
 
-  // Host: create WebRTC peer connection when a listener joins
   useEffect(() => {
     const createOfferForListener = async ({ listenerId }) => {
       const stream = localStreamRef.current;
@@ -167,7 +166,6 @@ export default function RoomView({ initialRoom, onLeave }) {
     };
   }, [muted, volume]);
 
-  // Cleanup streams on unmount
   useEffect(() => {
     return () => {
       stopStreaming();
@@ -191,11 +189,12 @@ export default function RoomView({ initialRoom, onLeave }) {
       const audioTracks = displayStream.getAudioTracks();
       if (audioTracks.length === 0) {
         displayStream.getTracks().forEach((t) => t.stop());
-        alert('No audio track captured! Make sure to check "Share tab audio" when picking your YT Music tab.');
+        alert(
+          'No audio track captured! Make sure to check "Share tab audio" when picking your YT Music tab.'
+        );
         return;
       }
 
-      // Stop video track — we only need audio
       displayStream.getVideoTracks().forEach((t) => t.stop());
       const audioOnlyStream = new MediaStream(audioTracks);
       localStreamRef.current = audioOnlyStream;
@@ -277,55 +276,60 @@ export default function RoomView({ initialRoom, onLeave }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#0b0b0d] text-zinc-100">
+    <div className="relative min-h-screen bg-[#070709] pb-28 text-zinc-100">
       <audio ref={audioRef} autoPlay playsInline className="hidden" />
 
-      {/* Header */}
-      <header className="border-b border-zinc-800/80 bg-[#101014]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+      {/* Top Glass Header */}
+      <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#070709]/80 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <img
                 src="/logo.png"
                 alt="BrozHub"
-                className="h-8 w-8 rounded-lg bg-white/95 p-0.5"
+                className="h-9 w-9 rounded-xl border border-white/15 bg-white p-0.5 shadow-md"
               />
               <div className="text-xl font-black tracking-tight">
                 <span className="text-white">Broz</span>
-                <span className="ml-0.5 rounded-md bg-orange-500 px-1.5 py-0.5 text-black">Hub</span>
+                <span className="ml-0.5 rounded-lg bg-gradient-to-br from-orange-500 to-amber-500 px-1.5 py-0.5 text-black">
+                  Hub
+                </span>
               </div>
             </div>
-            <div className="h-5 w-px bg-zinc-800" />
+
+            <div className="h-5 w-px bg-white/10" />
+
             <button
               onClick={copyInvite}
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-sm font-mono font-semibold text-zinc-200 transition hover:border-orange-500/60"
+              className="group inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 font-mono text-xs font-bold tracking-widest text-zinc-200 transition hover:border-orange-500/60 hover:bg-orange-500/10"
+              title="Copy room invite link"
             >
               <span>{room.id}</span>
               {copied ? (
-                <Check className="h-4 w-4 text-emerald-400" />
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
               ) : (
-                <Copy className="h-4 w-4 text-zinc-400" />
+                <Copy className="h-3.5 w-3.5 text-zinc-400 group-hover:text-orange-400" />
               )}
             </button>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
                 room.extensionConnected
-                  ? 'bg-emerald-500/15 text-emerald-400'
-                  : 'bg-zinc-800 text-zinc-400'
+                  ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
+                  : 'border-white/10 bg-white/[0.04] text-zinc-400'
               }`}
             >
               <Plug className="h-3.5 w-3.5" />
-              {room.extensionConnected ? 'YT Music Connected' : 'Extension Offline'}
+              {room.extensionConnected ? 'YT Music Synced' : 'Extension Offline'}
             </span>
             <button
               onClick={() => {
                 stopStreaming();
                 onLeave();
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-400 transition hover:border-zinc-700 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-zinc-400 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-300"
             >
               <LogOut className="h-3.5 w-3.5" />
               Leave
@@ -334,140 +338,61 @@ export default function RoomView({ initialRoom, onLeave }) {
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 lg:grid-cols-12">
-        {/* Left: Now Playing + Audio Controls + Members */}
+      {/* Main Layout */}
+      <main className="mx-auto grid max-w-6xl gap-6 px-4 py-7 lg:grid-cols-12">
+        {/* Left: Hero Stage + Squad */}
         <div className="space-y-6 lg:col-span-7">
           <NowPlayingCard nowPlaying={room.nowPlaying} isStreamingAudio={room.isStreamingAudio} />
 
-          {/* Audio Controls */}
-          <div className="rounded-2xl border border-zinc-800 bg-[#141418] p-5">
-            {isHost ? (
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h3 className="text-sm font-semibold text-white">Host Audio Broadcast</h3>
-                  <p className="text-xs text-zinc-400">
-                    Select your <span className="text-zinc-200">music.youtube.com</span> tab and
-                    check &ldquo;Share tab audio&rdquo;.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  {streaming ? (
-                    <button
-                      onClick={stopStreaming}
-                      className="inline-flex items-center gap-2 rounded-xl bg-red-500/20 px-4 py-2.5 text-sm font-semibold text-red-400 transition hover:bg-red-500/30"
-                    >
-                      <Radio className="h-4 w-4" />
-                      Stop Stream
-                    </button>
-                  ) : (
-                    <button
-                      onClick={startStreaming}
-                      className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-orange-400"
-                    >
-                      <Radio className="h-4 w-4" />
-                      Stream YT Music Audio
-                    </button>
-                  )}
-                  <button
-                    onClick={() => socket.emit('queue:skip')}
-                    disabled={room.queue.length === 0}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-zinc-600 disabled:opacity-40"
-                    title="Play next song in queue"
-                  >
-                    <SkipForward className="h-4 w-4" />
-                    Next
-                  </button>
-                </div>
+          {/* Squad / Members */}
+          <div className="rounded-3xl border border-white/[0.08] bg-white/[0.03] p-5 backdrop-blur-xl">
+            <div className="mb-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-400">
+                <Users className="h-4 w-4 text-orange-400" />
+                In The Room ({room.members.length})
               </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-500/15 text-orange-400">
-                    <Headphones className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-white">Listener Audio</h3>
-                    <p className="text-xs text-zinc-400">
-                      {hasRemoteAudio
-                        ? 'Receiving live audio from host'
-                        : 'Waiting for host to start streaming audio...'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  {hasRemoteAudio && !audioUnlocked && (
-                    <button
-                      onClick={unlockAudio}
-                      className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-black hover:bg-orange-400"
-                    >
-                      Click to Listen
-                    </button>
-                  )}
-                  <button
-                    onClick={toggleMute}
-                    className="rounded-lg border border-zinc-800 p-2 text-zinc-300 hover:bg-zinc-800"
-                  >
-                    {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-                  </button>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.01"
-                    value={volume}
-                    onChange={(e) => handleVolumeChange(Number(e.target.value))}
-                    className="w-24 accent-orange-500"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Members */}
-          <div className="rounded-2xl border border-zinc-800 bg-[#141418] p-5">
-            <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-zinc-400">
-              <Users className="h-4 w-4" />
-              Bros in Room ({room.members.length})
             </div>
             <div className="flex flex-wrap gap-2">
               {room.members.map((m) => (
                 <div
                   key={m.id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-200"
+                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
+                    m.isHost
+                      ? 'border-orange-500/30 bg-orange-500/10 text-orange-200'
+                      : 'border-white/10 bg-white/[0.04] text-zinc-200'
+                  }`}
                 >
                   {m.isHost && <Crown className="h-3.5 w-3.5 text-orange-400" />}
                   <span>{m.name}</span>
-                  {m.id === socket.id && <span className="text-xs text-zinc-500">(you)</span>}
+                  {m.id === socket.id && <span className="text-[10px] text-zinc-400">(you)</span>}
                 </div>
               ))}
             </div>
           </div>
         </div>
 
-        {/* Right: Search & Shared Queue */}
+        {/* Right: Search + Shared Queue */}
         <div className="space-y-6 lg:col-span-5">
           {/* Search / Paste Link */}
-          <div className="rounded-2xl border border-zinc-800 bg-[#141418] p-5">
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-zinc-400">
-              Add to Queue
+          <div className="rounded-3xl border border-white/[0.08] bg-white/[0.03] p-5 backdrop-blur-xl">
+            <h3 className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-400">
+              Drop a Track
             </h3>
             <form onSubmit={handleSearch} className="flex gap-2">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                 <input
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search a song or paste YT Music link..."
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 py-2.5 pl-9 pr-3 text-sm text-white placeholder-zinc-500 outline-none focus:border-orange-500"
+                  placeholder="Search song or paste YT Music URL..."
+                  className="w-full rounded-2xl border border-white/10 bg-black/40 py-2.5 pl-10 pr-3 text-sm text-white placeholder-zinc-500 outline-none transition focus:border-orange-500/80"
                 />
               </div>
               <button
                 type="submit"
                 disabled={searching}
-                className="rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-orange-400 disabled:opacity-50"
+                className="rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-black transition hover:brightness-110 disabled:opacity-50"
               >
                 {searching ? '...' : 'Find'}
               </button>
@@ -478,25 +403,25 @@ export default function RoomView({ initialRoom, onLeave }) {
                 {results.map((track) => (
                   <div
                     key={track.videoId}
-                    className="flex items-center gap-3 rounded-xl border border-zinc-800/80 bg-zinc-900/70 p-2"
+                    className="flex items-center gap-3 rounded-2xl border border-white/[0.06] bg-black/40 p-2 transition hover:border-orange-500/30"
                   >
                     <img
                       src={track.thumbnail}
                       alt={track.title}
-                      className="h-10 w-10 rounded-lg object-cover"
+                      className="h-11 w-11 rounded-xl object-cover"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-white">{track.title}</p>
+                      <p className="truncate text-sm font-semibold text-white">{track.title}</p>
                       <p className="truncate text-xs text-zinc-400">
                         {track.artist} {track.duration ? `• ${track.duration}` : ''}
                       </p>
                     </div>
                     <button
                       onClick={() => addToQueue(track)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-orange-500/15 px-2.5 py-1.5 text-xs font-semibold text-orange-400 hover:bg-orange-500 hover:text-black"
+                      className="inline-flex items-center gap-1 rounded-xl bg-orange-500/15 px-3 py-1.5 text-xs font-bold text-orange-400 transition hover:bg-orange-500 hover:text-black"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      Queue
+                      Add
                     </button>
                   </div>
                 ))}
@@ -505,41 +430,45 @@ export default function RoomView({ initialRoom, onLeave }) {
           </div>
 
           {/* Shared Queue */}
-          <div className="rounded-2xl border border-zinc-800 bg-[#141418] p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-widest text-zinc-400">
+          <div className="rounded-3xl border border-white/[0.08] bg-white/[0.03] p-5 backdrop-blur-xl">
+            <div className="mb-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-400">
+                <ListMusic className="h-4 w-4 text-orange-400" />
                 Up Next ({room.queue.length})
-              </h3>
+              </div>
             </div>
 
             {room.queue.length === 0 ? (
-              <p className="py-8 text-center text-sm text-zinc-500">
-                Queue is empty. Search a track above to add one!
-              </p>
+              <div className="rounded-2xl border border-dashed border-white/10 py-10 text-center">
+                <p className="text-sm font-medium text-zinc-400">Queue is empty</p>
+                <p className="mt-1 text-xs text-zinc-500">
+                  Search any song above to pass the aux.
+                </p>
+              </div>
             ) : (
               <div className="space-y-2.5">
                 {room.queue.map((item, idx) => (
                   <div
                     key={item.id}
-                    className="flex items-center gap-3 rounded-xl border border-zinc-800/80 bg-zinc-900/60 p-2.5"
+                    className="group flex items-center gap-3 rounded-2xl border border-white/[0.06] bg-black/35 p-2.5 transition hover:border-white/15"
                   >
-                    <span className="w-5 text-center text-xs font-mono text-zinc-500">
+                    <span className="w-5 text-center font-mono text-xs font-bold text-zinc-500">
                       {idx + 1}
                     </span>
                     <img
                       src={item.thumbnail}
                       alt={item.title}
-                      className="h-11 w-11 rounded-lg object-cover"
+                      className="h-11 w-11 rounded-xl object-cover"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-white">{item.title}</p>
+                      <p className="truncate text-sm font-semibold text-white">{item.title}</p>
                       <p className="truncate text-xs text-zinc-400">
-                        {item.artist} • <span className="text-orange-400/90">by {item.addedBy}</span>
+                        {item.artist} • <span className="text-orange-400">by {item.addedBy}</span>
                       </p>
                     </div>
                     <button
                       onClick={() => socket.emit('queue:remove', { itemId: item.id })}
-                      className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-red-400"
+                      className="rounded-xl p-2 text-zinc-500 opacity-70 transition hover:bg-red-500/15 hover:text-red-400 group-hover:opacity-100"
                       title="Remove from queue"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -551,6 +480,100 @@ export default function RoomView({ initialRoom, onLeave }) {
           </div>
         </div>
       </main>
+
+      {/* Bottom Floating Audio Dock */}
+      <div className="fixed bottom-4 left-1/2 z-40 w-[calc(100%-2rem)] max-w-4xl -translate-x-1/2">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/15 bg-[#121217]/90 px-5 py-3.5 shadow-2xl shadow-black/80 backdrop-blur-2xl">
+          {isHost ? (
+            <>
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-500/15 text-orange-400">
+                  <Radio className={`h-5 w-5 ${streaming ? 'animate-pulse' : ''}`} />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-white">
+                    {streaming ? 'Broadcasting Live Audio' : 'Host Audio Deck'}
+                  </p>
+                  <p className="text-xs text-zinc-400">
+                    {streaming
+                      ? 'Your squad hears your YT Music tab in real time'
+                      : 'Pick your music.youtube.com tab & check "Share tab audio"'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {streaming ? (
+                  <button
+                    onClick={stopStreaming}
+                    className="inline-flex items-center gap-2 rounded-xl bg-red-500/20 px-4 py-2 text-xs font-bold uppercase tracking-wider text-red-300 transition hover:bg-red-500/30"
+                  >
+                    Stop Stream
+                  </button>
+                ) : (
+                  <button
+                    onClick={startStreaming}
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-black shadow-lg shadow-orange-500/20 transition hover:brightness-110"
+                  >
+                    <Radio className="h-4 w-4" />
+                    Stream YT Music Audio
+                  </button>
+                )}
+                <button
+                  onClick={() => socket.emit('queue:skip')}
+                  disabled={room.queue.length === 0}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-xs font-bold text-zinc-200 transition hover:bg-white/10 disabled:opacity-35"
+                >
+                  <SkipForward className="h-4 w-4" />
+                  Next
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-500/15 text-orange-400">
+                  <Headphones className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-white">Listener Audio</p>
+                  <p className="text-xs text-zinc-400">
+                    {hasRemoteAudio
+                      ? 'Connected to host live stream'
+                      : 'Waiting for host to start streaming...'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                {hasRemoteAudio && !audioUnlocked && (
+                  <button
+                    onClick={unlockAudio}
+                    className="rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-4 py-2 text-xs font-bold uppercase tracking-wider text-black shadow-lg shadow-orange-500/20"
+                  >
+                    Click to Listen
+                  </button>
+                )}
+                <button
+                  onClick={toggleMute}
+                  className="rounded-xl border border-white/10 bg-white/[0.05] p-2 text-zinc-300 transition hover:bg-white/10"
+                >
+                  {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                </button>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value={volume}
+                  onChange={(e) => handleVolumeChange(Number(e.target.value))}
+                  className="w-24 accent-orange-500"
+                />
+              </div>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
