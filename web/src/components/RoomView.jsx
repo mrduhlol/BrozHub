@@ -352,12 +352,12 @@ export default function RoomView({ initialRoom, onLeave }) {
       {/* 3-Column Studio HUD: LEFT = Equalizer | CENTER = Album Cover + Queue | RIGHT = Members */}
       <main className="mx-auto grid max-w-[1440px] gap-4 p-4 lg:grid-cols-12">
         {/* LEFT COLUMN: Full Pulp-Style Equalizer */}
-        <aside className="lg:col-span-3">
+        <aside className="lg:col-span-4">
           <EqualizerPanel eq={eq} onChange={setEq} />
         </aside>
 
         {/* CENTER COLUMN: Album Cover + Progress Bar + Audio Controls + Queue */}
-        <section className="space-y-4 lg:col-span-6">
+        <section className="space-y-4 lg:col-span-5">
           <NowPlayingCard nowPlaying={room.nowPlaying} isStreamingAudio={room.isStreamingAudio} />
 
           {/* Audio Control Strip */}

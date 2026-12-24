@@ -34,44 +34,46 @@
   background-size: 28px 28px;
 }
 
-/* Pulp-style vertical EQ fader */
+/* Pulp-authentic vertical EQ fader */
 input[type="range"].eq-fader {
   -webkit-appearance: none;
   appearance: none;
   writing-mode: vertical-lr;
   direction: rtl;
-  width: 24px;
-  height: 128px;
+  width: 26px;
+  height: 148px;
   background: transparent;
   cursor: pointer;
 }
 
 input[type="range"].eq-fader::-webkit-slider-runnable-track {
   width: 3px;
-  background: #27272a;
-  border-radius: 9999px;
+  background: #2b2b2f;
+  border-radius: 3px;
 }
 
 input[type="range"].eq-fader::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 8px;
-  margin-left: -5.5px;
-  border-radius: 2px;
-  background: #ffffff;
-  border: 1px solid #000000;
-  box-shadow: 0 0 8px rgba(196, 255, 0, 0.35);
-  transition: background 0.12s, transform 0.12s;
+  width: 21px;
+  height: 7px;
+  margin-left: -9px;
+  border-radius: 3px;
+  background: #eeeeee;
+  border: 1px solid #d4d4d8;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  transition: background 0.12s, border-color 0.12s, transform 0.12s;
 }
 
-input[type="range"].eq-fader:hover::-webkit-slider-thumb {
+input[type="range"].eq-fader:hover::-webkit-slider-thumb,
+input[type="range"].eq-fader:focus::-webkit-slider-thumb {
   background: #c4ff00;
-  transform: scale(1.1);
+  border-color: #c4ff00;
 }
 
 input[type="range"].eq-fader:disabled::-webkit-slider-thumb {
-  background: #52525b;
+  background: #3f3f46;
+  border-color: #27272a;
   box-shadow: none;
 }
 
