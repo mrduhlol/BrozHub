@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>BrozHub Connector</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        width: 300px;
+        background: #0b0b0d;
+        color: #f4f4f5;
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        padding: 16px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .brand img {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: #fff;
+        padding: 2px;
+      }
+      .brand-title {
+        font-size: 18px;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+      }
+      .hub {
+        background: #f97316;
+        color: #000;
+        padding: 1px 6px;
+        border-radius: 5px;
+        margin-left: 2px;
+      }
+      label {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #a1a1aa;
+        margin-bottom: 5px;
+      }
+      input {
+        width: 100%;
+        background: #141418;
+        border: 1px solid #27272a;
+        border-radius: 10px;
+        color: #fff;
+        padding: 9px 11px;
+        font-size: 13px;
+        margin-bottom: 12px;
+        outline: none;
+      }
+      input:focus { border-color: #f97316; }
+      #roomCode { font-family: monospace; text-transform: uppercase; letter-spacing: 0.12em; }
+      button {
+        width: 100%;
+        border: none;
+        border-radius: 10px;
+        padding: 10px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      #connectBtn { background: #f97316; color: #000; }
+      #connectBtn:hover { background: #fb923c; }
+      #disconnectBtn { background: #27272a; color: #f87171; margin-top: 8px; display: none; }
+      .status {
+        margin-top: 12px;
+        font-size: 12px;
+        color: #a1a1aa;
+        text-align: center;
+      }
+      .status.ok { color: #34d399; }
+      .status.err { color: #f87171; }
+    </style>
+  </head>
+  <body>
+    <div class="brand">
+      <img src="logo.png" alt="BrozHub" />
+      <div class="brand-title">Broz<span class="hub">Hub</span></div>
+    </div>
+
+    <label for="serverUrl">Server URL</label>
+    <input id="serverUrl" type="text" value="http://localhost:3001" />
+
+    <label for="roomCode">Room Code</label>
+    <input id="roomCode" type="text" placeholder="ABC123" maxlength="8" />
+
+    <button id="connectBtn">Connect to Room</button>
+    <button id="disconnectBtn">Disconnect</button>
+    <div id="status" class="status">Open music.youtube.com to sync</div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
