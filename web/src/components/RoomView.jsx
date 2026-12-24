@@ -284,9 +284,16 @@ export default function RoomView({ initialRoom, onLeave }) {
       <header className="border-b border-zinc-800/80 bg-[#101014]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5">
           <div className="flex items-center gap-3">
-            <div className="text-xl font-black tracking-tight">
-              <span className="text-white">Broz</span>
-              <span className="ml-0.5 rounded-md bg-orange-500 px-1.5 py-0.5 text-black">Hub</span>
+            <div className="flex items-center gap-2">
+              <img
+                src="/logo.png"
+                alt="BrozHub"
+                className="h-8 w-8 rounded-lg bg-white/95 p-0.5"
+              />
+              <div className="text-xl font-black tracking-tight">
+                <span className="text-white">Broz</span>
+                <span className="ml-0.5 rounded-md bg-orange-500 px-1.5 py-0.5 text-black">Hub</span>
+              </div>
             </div>
             <div className="h-5 w-px bg-zinc-800" />
             <button

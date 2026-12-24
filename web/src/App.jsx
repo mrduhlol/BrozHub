@@ -60,7 +60,12 @@ export default function App() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-[#0b0b0d] px-4 py-12">
       <div className="w-full max-w-md space-y-8">
         {/* Brand */}
-        <div className="text-center">
+        <div className="flex flex-col items-center text-center">
+          <img
+            src="/logo.png"
+            alt="BrozHub Mascot"
+            className="mb-3 h-24 w-24 rounded-2xl bg-white/95 p-1.5 shadow-lg shadow-orange-500/10"
+          />
           <div className="inline-flex items-center text-4xl font-black tracking-tight">
             <span className="text-white">Broz</span>
             <span className="ml-1 rounded-lg bg-orange-500 px-2.5 py-0.5 text-black">Hub</span>
