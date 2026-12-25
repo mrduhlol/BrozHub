@@ -152,7 +152,7 @@ function MiniPreview({ modeId }) {
   );
 }
 
-export default function VisualizerPanel({ analyserRef }) {
+export default function VisualizerPanel({ analyserRef, remoteSpectrumRef }) {
   const [mode, setMode] = useState('led');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [hasSignal, setHasSignal] = useState(false);
@@ -177,6 +177,21 @@ export default function VisualizerPanel({ analyserRef }) {
       if (analyser) {
         analyser.getByteFrequencyData(freqData);
         analyser.getByteTimeDomainData(timeData);
+        active = freqData.some((v) => v > 3);
+      }
+
+      // Fallback to live FFT bins streamed from YT Music extension
+      if (!active && remoteSpectrumRef?.current?.bins && Date.now() - remoteSpectrumRef.current.updatedAt < 500) {
+        const src = remoteSpectrumRef.current.bins;
+        for (let i = 0; i < freqData.length; i++) {
+          freqData[i] = src[Math.min(src.length - 1, Math.floor((i / freqData.length) * src.length))] || 0;
+        }
+        // Derive a real-time waveform from the live FFT energy for Scope mode
+        for (let i = 0; i < timeData.length; i++) {
+          const b = freqData[Math.floor((i / timeData.length) * 32)] / 255;
+          const phase = (i / timeData.length) * Math.PI * 12 + Date.now() * 0.012;
+          timeData[i] = Math.max(0, Math.min(255, Math.floor(128 + Math.sin(phase) * b * 95)));
+        }
         active = freqData.some((v) => v > 3);
       }
 

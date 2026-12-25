@@ -1,10 +1,31 @@
 // BrozHub Content Script on music.youtube.com
 (() => {
   let lastTrackEndedKey = null;
+  let audioCtx = null;
+  let analyser = null;
+  let attachedVideo = null;
+  const freqData = new Uint8Array(64);
 
   function getVideoId() {
     const params = new URLSearchParams(window.location.search);
     return params.get('v') || '';
+  }
+
+  function attachAnalyser(video) {
+    if (!video || attachedVideo === video) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const source = audioCtx.createMediaElementSource(video);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 128;
+      analyser.smoothingTimeConstant = 0.78;
+      source.connect(analyser);
+      analyser.connect(audioCtx.destination);
+      attachedVideo = video;
+      audioCtx.resume().catch(() => {});
+    } catch {
+      // Already attached or restricted
+    }
   }
 
   function readNowPlaying() {
@@ -40,13 +61,19 @@
     };
   }
 
+  // Send Now Playing + Track Ended every 1s
   setInterval(() => {
+    const video = document.querySelector('video');
+    if (video && !video.paused) {
+      attachAnalyser(video);
+      if (audioCtx?.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+
     const payload = readNowPlaying();
     if (payload.title) {
       chrome.runtime.sendMessage({ type: 'NOW_PLAYING', payload }).catch?.(() => {});
     }
 
-    const video = document.querySelector('video');
     if (video && video.duration > 0 && video.currentTime >= video.duration - 0.8) {
       const key = `${payload.videoId}-${Math.floor(video.duration)}`;
       if (lastTrackEndedKey !== key) {
@@ -55,6 +82,18 @@
       }
     }
   }, 1000);
+
+  // Stream real live FFT spectrum bins at ~16fps when playing
+  setInterval(() => {
+    const video = document.querySelector('video');
+    if (!analyser || !video || video.paused || video.ended) return;
+    analyser.getByteFrequencyData(freqData);
+    if (freqData.some((v) => v > 2)) {
+      chrome.runtime
+        .sendMessage({ type: 'SPECTRUM', bins: Array.from(freqData) })
+        .catch?.(() => {});
+    }
+  }, 60);
 
   // Handle remote Previous / Play-Pause / Next commands from BrozHub room
   chrome.runtime.onMessage.addListener((msg) => {

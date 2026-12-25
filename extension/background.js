@@ -70,6 +70,8 @@ chrome.runtime.onMessage.addListener((msg) => {
     socket.emit('extension:now-playing', msg.payload);
   } else if (msg.type === 'TRACK_ENDED') {
     socket.emit('extension:track-ended');
+  } else if (msg.type === 'SPECTRUM' && msg.bins) {
+    socket.emit('extension:spectrum', msg.bins);
   }
 });
 

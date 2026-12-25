@@ -271,6 +271,12 @@ io.on('connection', (socket) => {
     io.to(room.id).emit('room:now-playing', room.nowPlaying);
   });
 
+  // Extension streams real FFT spectrum bins for the room visualizer
+  socket.on('extension:spectrum', (bins) => {
+    if (!currentRoomId || !Array.isArray(bins)) return;
+    io.to(currentRoomId).emit('room:spectrum', bins);
+  });
+
   // Extension notifies that the current track finished -> pop next from queue
   socket.on('extension:track-ended', () => {
     if (!currentRoomId) return;

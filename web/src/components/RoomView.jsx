@@ -47,6 +47,7 @@ export default function RoomView({ initialRoom, onLeave }) {
   const audioCtxRef = useRef(null);
   const eqNodesRef = useRef(null);
   const analyserRef = useRef(null);
+  const remoteSpectrumRef = useRef({ bins: null, updatedAt: 0 });
   const [eq, setEq] = useState(DEFAULT_EQ);
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const [hasRemoteAudio, setHasRemoteAudio] = useState(false);
@@ -125,13 +126,18 @@ export default function RoomView({ initialRoom, onLeave }) {
     const onNowPlaying = (nowPlaying) => {
       setRoom((prev) => ({ ...prev, nowPlaying }));
     };
+    const onSpectrum = (bins) => {
+      remoteSpectrumRef.current = { bins, updatedAt: Date.now() };
+    };
 
     socket.on('room:state', onState);
     socket.on('room:now-playing', onNowPlaying);
+    socket.on('room:spectrum', onSpectrum);
 
     return () => {
       socket.off('room:state', onState);
       socket.off('room:now-playing', onNowPlaying);
+      socket.off('room:spectrum', onSpectrum);
     };
   }, []);
 
@@ -584,7 +590,7 @@ export default function RoomView({ initialRoom, onLeave }) {
 
         {/* RIGHT COLUMN: Live Visualizer on Top + Compact Squad Box Below */}
         <aside className="space-y-4 lg:col-span-3">
-          <VisualizerPanel analyserRef={analyserRef} />
+          <VisualizerPanel analyserRef={analyserRef} remoteSpectrumRef={remoteSpectrumRef} />
 
           <div className="flex flex-col rounded-xl border border-[#1f1f23] bg-[#060608] p-4">
             <div className="mb-3 flex items-center justify-between border-b border-[#18181b] pb-2.5">
