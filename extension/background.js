@@ -43,9 +43,16 @@ function connect(serverUrl, roomCode) {
 
   socket.on('extension:control', ({ action }) => {
     chrome.tabs.query({ url: 'https://music.youtube.com/*' }, (tabs) => {
-      if (tabs[0]?.id) {
-        chrome.tabs.sendMessage(tabs[0].id, { type: 'CONTROL', action }).catch?.(() => {});
-      }
+      (tabs || []).forEach((tab) => {
+        if (!tab?.id) return;
+        try {
+          chrome.tabs.sendMessage(tab.id, { type: 'CONTROL', action }, () => {
+            void chrome.runtime.lastError;
+          });
+        } catch {
+          // Ignore tabs without content script
+        }
+      });
     });
   });
 }

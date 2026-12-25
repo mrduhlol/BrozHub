@@ -98,19 +98,40 @@
   // Handle remote Previous / Play-Pause / Next commands from BrozHub room
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg?.type !== 'CONTROL') return;
+    const video = document.querySelector('video');
+
     if (msg.action === 'toggle') {
-      const btn = document.querySelector('#play-pause-button');
-      if (btn) btn.click();
-      else {
-        const video = document.querySelector('video');
-        if (video) (video.paused ? video.play() : video.pause());
+      if (video) {
+        if (video.paused) video.play().catch(() => {});
+        else video.pause();
+      } else {
+        const btn =
+          document.querySelector('#play-pause-button') ||
+          document.querySelector('ytmusic-player-bar button[aria-label="Play"], ytmusic-player-bar button[aria-label="Pause"]');
+        if (btn) btn.click();
       }
     } else if (msg.action === 'next') {
-      const btn = document.querySelector('.next-button');
+      const btn =
+        document.querySelector('ytmusic-player-bar .next-button') ||
+        document.querySelector('ytmusic-player-bar button[aria-label*="Next"]') ||
+        document.querySelector('.next-button');
       if (btn) btn.click();
     } else if (msg.action === 'prev') {
-      const btn = document.querySelector('.previous-button');
+      const btn =
+        document.querySelector('ytmusic-player-bar .previous-button') ||
+        document.querySelector('ytmusic-player-bar button[aria-label*="Previous"]') ||
+        document.querySelector('.previous-button');
       if (btn) btn.click();
     }
+
+    // Immediately broadcast updated state back to room
+    setTimeout(() => {
+      const payload = readNowPlaying();
+      if (payload.title) {
+        chrome.runtime.sendMessage({ type: 'NOW_PLAYING', payload }, () => {
+          void chrome.runtime.lastError;
+        });
+      }
+    }, 150);
   });
 })();
