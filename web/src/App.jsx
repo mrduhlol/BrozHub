@@ -72,7 +72,7 @@ export default function App() {
         {/* Top Wordmark */}
         <header className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src="/logo.png" alt="BrozHub" className="h-9 w-9 rounded-lg bg-white p-0.5" />
+            <img src="./logo.png" alt="BrozHub" className="h-9 w-9 rounded-lg bg-white p-0.5" />
             <span className="text-xl font-bold tracking-tight text-white">BrozHub</span>
           </div>
           <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-zinc-600">
@@ -260,7 +260,7 @@ export default function App() {
             {/* Center Record Label with Grumpy Alpaca */}
             <div className="relative flex h-full w-full items-center justify-center rounded-full border-4 border-zinc-900 bg-white p-6 shadow-2xl">
               <img
-                src="/logo.png"
+                src="./logo.png"
                 alt="BrozHub Vinyl Label"
                 className="h-full w-full object-contain"
               />
