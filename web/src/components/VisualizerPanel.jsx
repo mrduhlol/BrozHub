@@ -9,7 +9,7 @@ const MODES = [
   { id: 'scope', label: 'Oscilloscope' },
 ];
 
-function drawVisualizerFrame(ctx, W, H, mode, bins, wave, t, isPlaying) {
+function drawVisualizerFrame(ctx, W, H, mode, bins, wave) {
   ctx.fillStyle = '#000000';
   ctx.fillRect(0, 0, W, H);
 
@@ -36,12 +36,14 @@ function drawVisualizerFrame(ctx, W, H, mode, bins, wave, t, isPlaying) {
       const v = bins[Math.floor((i / count) * 56)] / 255;
       const a = (i / count) * Math.PI * 2 - Math.PI / 2;
       const len = v * maxLen;
-      ctx.strokeStyle = i % 3 === 0 ? '#ffffff' : '#c4ff00';
-      ctx.lineWidth = Math.max(1.5, W / 140);
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-      ctx.lineTo(cx + Math.cos(a) * (r0 + len), cy + Math.sin(a) * (r0 + len));
-      ctx.stroke();
+      if (len > 0.5) {
+        ctx.strokeStyle = i % 3 === 0 ? '#ffffff' : '#c4ff00';
+        ctx.lineWidth = Math.max(1.5, W / 140);
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+        ctx.lineTo(cx + Math.cos(a) * (r0 + len), cy + Math.sin(a) * (r0 + len));
+        ctx.stroke();
+      }
     }
     ctx.beginPath();
     ctx.arc(cx, cy, Math.max(4, r0 - 3), 0, Math.PI * 2);
@@ -57,10 +59,12 @@ function drawVisualizerFrame(ctx, W, H, mode, bins, wave, t, isPlaying) {
       const v = bins[Math.floor((i / count) * 52)] / 255;
       const h = v * (H * 0.42);
       const x = 8 + i * bw;
-      ctx.fillStyle = '#c4ff00';
-      ctx.fillRect(x, H / 2 - h, Math.max(1.5, bw - 2), h);
-      ctx.fillStyle = 'rgba(196, 255, 0, 0.25)';
-      ctx.fillRect(x, H / 2 + 1.5, Math.max(1.5, bw - 2), h * 0.72);
+      if (h > 0.5) {
+        ctx.fillStyle = '#c4ff00';
+        ctx.fillRect(x, H / 2 - h, Math.max(1.5, bw - 2), h);
+        ctx.fillStyle = 'rgba(196, 255, 0, 0.25)';
+        ctx.fillRect(x, H / 2 + 1.5, Math.max(1.5, bw - 2), h * 0.72);
+      }
     }
     ctx.fillStyle = '#27272a';
     ctx.fillRect(8, H / 2, W - 16, 1);
@@ -103,24 +107,11 @@ function drawVisualizerFrame(ctx, W, H, mode, bins, wave, t, isPlaying) {
       ctx.stroke();
     }
     ctx.beginPath();
-    if (wave) {
-      for (let i = 0; i < wave.length; i++) {
-        const x = (i / (wave.length - 1)) * W;
-        const y = (wave[i] / 255) * H;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-    } else {
-      for (let x = 0; x < W; x += 2) {
-        const nx = x / W;
-        const amp = isPlaying ? H * 0.24 : H * 0.16;
-        const y =
-          H / 2 +
-          Math.sin(nx * 16 + t * 4.5) * amp * Math.sin(nx * Math.PI) +
-          Math.sin(nx * 40 - t * 7) * (amp * 0.35);
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
+    for (let i = 0; i < wave.length; i++) {
+      const x = (i / (wave.length - 1)) * W;
+      const y = (wave[i] / 255) * H;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
     }
     ctx.strokeStyle = '#c4ff00';
     ctx.lineWidth = 1.8;
@@ -128,17 +119,17 @@ function drawVisualizerFrame(ctx, W, H, mode, bins, wave, t, isPlaying) {
   }
 }
 
-function getSimulatedFreq(n, time, active) {
-  const out = new Uint8Array(n);
-  for (let i = 0; i < n; i++) {
-    const f = i / n;
-    const bass = Math.exp(-f * 4) * (0.45 + 0.35 * Math.sin(time * 3.8));
-    const mid = Math.exp(-Math.pow((f - 0.35) * 4, 2)) * (0.3 + 0.25 * Math.sin(time * 5.2 + i * 0.4));
-    const high = Math.exp(-Math.pow((f - 0.78) * 5, 2)) * (0.18 + 0.15 * Math.cos(time * 6.8 + i * 0.6));
-    const scale = active ? 235 : 85;
-    out[i] = Math.min(255, Math.max(10, Math.floor((bass + mid + high) * scale)));
+// Static thumbnail preview for the Settings picker only
+function getStaticThumbData() {
+  const bins = new Uint8Array(128);
+  const wave = new Uint8Array(128);
+  for (let i = 0; i < 128; i++) {
+    const f = i / 128;
+    const v = Math.exp(-f * 3.5) * 0.85 + Math.exp(-Math.pow((f - 0.35) * 4, 2)) * 0.55;
+    bins[i] = Math.min(255, Math.floor(v * 230));
+    wave[i] = Math.floor(128 + Math.sin(f * Math.PI * 6) * 55 * Math.sin(f * Math.PI));
   }
-  return out;
+  return { bins, wave };
 }
 
 function MiniPreview({ modeId }) {
@@ -147,8 +138,8 @@ function MiniPreview({ modeId }) {
     const canvas = ref.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    const bins = getSimulatedFreq(128, 2.1, true);
-    drawVisualizerFrame(ctx, canvas.width, canvas.height, modeId, bins, null, 2.1, true);
+    const { bins, wave } = getStaticThumbData();
+    drawVisualizerFrame(ctx, canvas.width, canvas.height, modeId, bins, wave);
   }, [modeId]);
 
   return (
@@ -161,9 +152,10 @@ function MiniPreview({ modeId }) {
   );
 }
 
-export default function VisualizerPanel({ analyserRef, isPlaying }) {
+export default function VisualizerPanel({ analyserRef }) {
   const [mode, setMode] = useState('led');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [hasSignal, setHasSignal] = useState(false);
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -172,34 +164,38 @@ export default function VisualizerPanel({ analyserRef, isPlaying }) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     let animId;
-    let t = 0;
 
     const freqData = new Uint8Array(128);
-    const timeData = new Uint8Array(256);
+    const timeData = new Uint8Array(256).fill(128);
+    const zeroFreq = new Uint8Array(128);
+    const flatWave = new Uint8Array(256).fill(128);
 
     const draw = () => {
-      t += 0.035;
       const analyser = analyserRef?.current;
-      let bins;
-      let wave = null;
+      let active = false;
 
       if (analyser) {
         analyser.getByteFrequencyData(freqData);
         analyser.getByteTimeDomainData(timeData);
-        const hasSignal = freqData.some((v) => v > 4);
-        bins = hasSignal ? freqData : getSimulatedFreq(freqData.length, t, isPlaying);
-        wave = hasSignal ? timeData : null;
-      } else {
-        bins = getSimulatedFreq(freqData.length, t, isPlaying);
+        active = freqData.some((v) => v > 3);
       }
 
-      drawVisualizerFrame(ctx, canvas.width, canvas.height, mode, bins, wave, t, isPlaying);
+      setHasSignal((prev) => (prev === active ? prev : active));
+
+      drawVisualizerFrame(
+        ctx,
+        canvas.width,
+        canvas.height,
+        mode,
+        active ? freqData : zeroFreq,
+        active ? timeData : flatWave
+      );
       animId = requestAnimationFrame(draw);
     };
 
     draw();
     return () => cancelAnimationFrame(animId);
-  }, [analyserRef, isPlaying, mode, settingsOpen]);
+  }, [analyserRef, mode, settingsOpen]);
 
   const activeLabel = MODES.find((m) => m.id === mode)?.label || 'Visualizer';
 
@@ -207,7 +203,7 @@ export default function VisualizerPanel({ analyserRef, isPlaying }) {
     <div className="rounded-xl border border-[#1f1f23] bg-[#060608] p-4">
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Activity className="h-4 w-4 text-[#c4ff00]" />
+          <Activity className={`h-4 w-4 ${hasSignal ? 'text-[#c4ff00]' : 'text-zinc-600'}`} />
           <span className="text-xs font-bold uppercase tracking-[0.18em] text-white">
             {settingsOpen ? 'Choose Visualizer' : activeLabel}
           </span>
@@ -258,12 +254,21 @@ export default function VisualizerPanel({ analyserRef, isPlaying }) {
           })}
         </div>
       ) : (
-        <canvas
-          ref={canvasRef}
-          width={320}
-          height={186}
-          className="block h-[186px] w-full rounded-lg border border-[#1a1a1e] bg-black"
-        />
+        <div className="relative">
+          <canvas
+            ref={canvasRef}
+            width={320}
+            height={186}
+            className="block h-[186px] w-full rounded-lg border border-[#1a1a1e] bg-black"
+          />
+          {!hasSignal && (
+            <div className="pointer-events-none absolute inset-0 flex items-end justify-center pb-3">
+              <span className="font-mono text-[9px] uppercase tracking-[0.22em] text-zinc-600">
+                NO AUDIO SIGNAL
+              </span>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

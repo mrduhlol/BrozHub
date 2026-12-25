@@ -253,6 +253,23 @@ export default function RoomView({ initialRoom, onLeave }) {
       const audioOnlyStream = new MediaStream(audioTracks);
       localStreamRef.current = audioOnlyStream;
 
+      // Feed host's live audio into AnalyserNode (not destination, so no double audio)
+      try {
+        if (!audioCtxRef.current) {
+          audioCtxRef.current = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const ctx = audioCtxRef.current;
+        const src = ctx.createMediaStreamSource(audioOnlyStream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.8;
+        src.connect(analyser);
+        analyserRef.current = analyser;
+        ctx.resume().catch(() => {});
+      } catch {
+        // Ignore analyser error
+      }
+
       audioTracks[0].onended = () => stopStreaming();
 
       setStreaming(true);
@@ -267,6 +284,7 @@ export default function RoomView({ initialRoom, onLeave }) {
       localStreamRef.current.getTracks().forEach((t) => t.stop());
       localStreamRef.current = null;
     }
+    analyserRef.current = null;
     hostPeersRef.current.forEach((pc) => pc.close());
     hostPeersRef.current.clear();
     if (streaming) {
@@ -528,10 +546,7 @@ export default function RoomView({ initialRoom, onLeave }) {
 
         {/* RIGHT COLUMN: Live Visualizer on Top + Compact Squad Box Below */}
         <aside className="space-y-4 lg:col-span-3">
-          <VisualizerPanel
-            analyserRef={analyserRef}
-            isPlaying={Boolean(room.nowPlaying?.isPlaying || room.isStreamingAudio)}
-          />
+          <VisualizerPanel analyserRef={analyserRef} />
 
           <div className="flex flex-col rounded-xl border border-[#1f1f23] bg-[#060608] p-4">
             <div className="mb-3 flex items-center justify-between border-b border-[#18181b] pb-2.5">
