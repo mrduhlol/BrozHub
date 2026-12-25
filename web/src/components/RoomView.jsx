@@ -55,6 +55,23 @@ export default function RoomView({ initialRoom, onLeave }) {
 
   const isHost = room.hostSocketId === socket.id;
 
+  // Broadcast room code to the BrozHub extension so it auto-connects without manual entry
+  useEffect(() => {
+    if (!isHost || !room.id) return;
+    const announce = () => {
+      window.postMessage(
+        { type: 'BROZHUB_ROOM', roomCode: room.id, serverUrl: SERVER_URL },
+        '*'
+      );
+    };
+    announce();
+    const timer = setInterval(announce, 3000);
+    return () => {
+      clearInterval(timer);
+      window.postMessage({ type: 'BROZHUB_LEAVE' }, '*');
+    };
+  }, [isHost, room.id]);
+
   // Apply EQ settings to live Web Audio DSP graph
   useEffect(() => {
     const nodes = eqNodesRef.current;

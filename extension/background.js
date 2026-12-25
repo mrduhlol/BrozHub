@@ -50,8 +50,21 @@ function connect(serverUrl, roomCode) {
   });
 }
 
-// Receive Now Playing & Track Ended events from content.js
+// Receive Now Playing, Track Ended, and Auto-Connect events
 chrome.runtime.onMessage.addListener((msg) => {
+  if (msg.type === 'AUTO_CONNECT' && msg.roomCode) {
+    const serverUrl = msg.serverUrl || 'http://localhost:3001';
+    const roomCode = String(msg.roomCode).trim().toUpperCase();
+    chrome.storage.local.set({ serverUrl, roomCode, connected: true });
+    connect(serverUrl, roomCode);
+    return;
+  }
+  if (msg.type === 'AUTO_DISCONNECT') {
+    chrome.storage.local.set({ connected: false });
+    disconnect();
+    return;
+  }
+
   if (!socket || !socket.connected) return;
   if (msg.type === 'NOW_PLAYING' && msg.payload) {
     socket.emit('extension:now-playing', msg.payload);
