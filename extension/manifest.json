@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BrozHub — YT Music Connector",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Connects your YouTube Music tab to a BrozHub room for live Now Playing, progress bar, and shared queue control.",
   "browser_specific_settings": {
     "gecko": {
@@ -9,11 +9,15 @@
       "strict_min_version": "109.0"
     }
   },
-  "permissions": ["storage"],
+  "permissions": ["storage", "tabs"],
   "host_permissions": [
     "https://music.youtube.com/*",
     "http://localhost:3001/*"
   ],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["socket.io.min.js", "background.js"]
+  },
   "icons": {
     "16": "logo.png",
     "48": "logo.png",
@@ -26,7 +30,7 @@
   "content_scripts": [
     {
       "matches": ["https://music.youtube.com/*"],
-      "js": ["socket.io.min.js", "content.js"],
+      "js": ["content.js"],
       "run_at": "document_idle"
     }
   ]

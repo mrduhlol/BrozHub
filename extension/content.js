@@ -1,8 +1,6 @@
-// BrozHub OBS-style YouTube Music Connector
+// BrozHub Content Script on music.youtube.com
 (() => {
-  let socket = null;
-  let syncTimer = null;
-  let lastTrackEndedSentFor = null;
+  let lastTrackEndedKey = null;
 
   function getVideoId() {
     const params = new URLSearchParams(window.location.search);
@@ -42,80 +40,19 @@
     };
   }
 
-  function disconnect() {
-    if (syncTimer) {
-      clearInterval(syncTimer);
-      syncTimer = null;
-    }
-    if (socket) {
-      socket.disconnect();
-      socket = null;
-    }
-  }
-
-  function connect(serverUrl, roomCode) {
-    disconnect();
-    if (typeof io === 'undefined') {
-      console.warn('[BrozHub] socket.io client not loaded');
-      return;
+  setInterval(() => {
+    const payload = readNowPlaying();
+    if (payload.title) {
+      chrome.runtime.sendMessage({ type: 'NOW_PLAYING', payload }).catch?.(() => {});
     }
 
-    socket = io(serverUrl, { transports: ['websocket', 'polling'] });
-
-    socket.on('connect', () => {
-      socket.emit('extension:connect', { roomId: roomCode }, (res) => {
-        if (!res?.ok) {
-          console.warn('[BrozHub] Failed to join room:', res?.error);
-        } else {
-          console.log('[BrozHub] Connected to room', roomCode);
-        }
-      });
-    });
-
-    // Server tells us to play the next queued song
-    socket.on('extension:play-track', (track) => {
-      if (track?.videoId) {
-        window.location.href = `https://music.youtube.com/watch?v=${track.videoId}`;
+    const video = document.querySelector('video');
+    if (video && video.duration > 0 && video.currentTime >= video.duration - 0.8) {
+      const key = `${payload.videoId}-${Math.floor(video.duration)}`;
+      if (lastTrackEndedKey !== key) {
+        lastTrackEndedKey = key;
+        chrome.runtime.sendMessage({ type: 'TRACK_ENDED' }).catch?.(() => {});
       }
-    });
-
-    // Broadcast Now Playing + progress bar every 1 second
-    syncTimer = setInterval(() => {
-      if (!socket || !socket.connected) return;
-      const payload = readNowPlaying();
-      if (payload.title) {
-        socket.emit('extension:now-playing', payload);
-      }
-
-      // Detect track end to trigger next queued song
-      const video = document.querySelector('video');
-      if (video && video.duration > 0 && video.currentTime >= video.duration - 0.8) {
-        const key = `${payload.videoId}-${Math.floor(video.duration)}`;
-        if (lastTrackEndedSentFor !== key) {
-          lastTrackEndedSentFor = key;
-          socket.emit('extension:track-ended');
-        }
-      }
-    }, 1000);
-  }
-
-  // Auto-connect if previously enabled
-  chrome.storage.local.get(['serverUrl', 'roomCode', 'connected'], (data) => {
-    if (data.connected && data.roomCode) {
-      connect(data.serverUrl || 'http://localhost:3001', data.roomCode);
     }
-  });
-
-  // React to popup Connect / Disconnect clicks
-  chrome.storage.onChanged.addListener((changes) => {
-    chrome.storage.local.get(['serverUrl', 'roomCode', 'connected'], (data) => {
-      if (changes.connected || changes.roomCode || changes.serverUrl) {
-        if (data.connected && data.roomCode) {
-          connect(data.serverUrl || 'http://localhost:3001', data.roomCode);
-        } else {
-          disconnect();
-        }
-      }
-    });
-  });
+  }, 1000);
 })();
