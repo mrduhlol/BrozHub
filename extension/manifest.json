@@ -9,7 +9,7 @@
       "strict_min_version": "109.0"
     }
   },
-  "permissions": ["storage", "tabs"],
+  "permissions": ["storage", "tabs", "clipboardRead"],
   "host_permissions": [
     "https://music.youtube.com/*",
     "http://localhost:3001/*"
