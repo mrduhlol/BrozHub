@@ -7,13 +7,17 @@ const statusEl = document.getElementById('status');
 
 async function autoFetchLatestRoom(serverUrl) {
   try {
-    const res = await fetch(`${serverUrl.replace(/\/$/, '')}/api/latest-room`);
+    const res = await fetch(`${serverUrl.replace(/\/$/, '')}/api/latest-room`, {
+      cache: 'no-store',
+    });
     if (!res.ok) return;
     const data = await res.json();
-    if (data?.roomId && !roomCodeInput.value.trim()) {
+    if (data?.roomId) {
       roomCodeInput.value = data.roomId;
-      statusEl.textContent = `AUTO-DETECTED ROOM ${data.roomId}`;
+      chrome.storage.local.set({ serverUrl, roomCode: data.roomId, connected: true });
+      statusEl.textContent = `AUTO-CONNECTED TO ${data.roomId}`;
       statusEl.className = 'status ok';
+      disconnectBtn.style.display = 'block';
     }
   } catch {
     // Server offline or unreachable
@@ -25,12 +29,12 @@ chrome.storage.local.get(['serverUrl', 'roomCode', 'connected'], (data) => {
   serverUrlInput.value = url;
   if (data.roomCode) roomCodeInput.value = data.roomCode;
   if (data.connected && data.roomCode) {
-    statusEl.textContent = `CONNECTED TO ROOM ${data.roomCode}`;
+    statusEl.textContent = `CONNECTED TO ${data.roomCode}`;
     statusEl.className = 'status ok';
     disconnectBtn.style.display = 'block';
-  } else {
-    autoFetchLatestRoom(url);
   }
+  // Always check server for the latest active room
+  autoFetchLatestRoom(url);
 });
 
 pasteBtn.addEventListener('click', async () => {
