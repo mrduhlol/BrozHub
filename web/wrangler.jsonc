@@ -7,7 +7,7 @@
     "enabled": true
   },
   "assets": {
-    "directory": "./dist",
+    "directory": "./dist/client",
     "binding": "ASSETS"
   },
   "routes": [
