@@ -80,6 +80,13 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, rooms: rooms.size });
 });
 
+// Returns the most recently active room code for extension auto-fetch
+app.get('/api/latest-room', (_req, res) => {
+  const keys = Array.from(rooms.keys());
+  const latest = keys.length > 0 ? keys[keys.length - 1] : null;
+  res.json({ roomId: latest });
+});
+
 // Search YouTube or resolve a YouTube / YouTube Music URL (no API key required)
 app.get('/api/search', async (req, res) => {
   const q = String(req.query.q || '').trim();

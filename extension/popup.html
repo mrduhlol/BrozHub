@@ -64,6 +64,29 @@
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.22em;
+        margin-bottom: 0;
+        padding-right: 64px;
+      }
+      .code-wrap {
+        position: relative;
+        margin-bottom: 12px;
+      }
+      #pasteBtn {
+        position: absolute;
+        right: 6px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: auto;
+        padding: 4px 8px;
+        background: #18181b;
+        color: #c4ff00;
+        border: 1px solid #27272a;
+        font-size: 9px;
+        letter-spacing: 0.12em;
+      }
+      #pasteBtn:hover {
+        background: #c4ff00;
+        color: #000000;
       }
       button {
         width: 100%;
@@ -112,7 +135,10 @@
     <input id="serverUrl" type="text" value="http://localhost:3001" />
 
     <label for="roomCode">ROOM CODE</label>
-    <input id="roomCode" type="text" placeholder="ABC123" maxlength="8" />
+    <div class="code-wrap">
+      <input id="roomCode" type="text" placeholder="ABC123" maxlength="8" />
+      <button id="pasteBtn" type="button">PASTE</button>
+    </div>
 
     <button id="connectBtn">CONNECT</button>
     <button id="disconnectBtn">DISCONNECT</button>
