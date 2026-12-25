@@ -319,6 +319,26 @@ io.on('connection', (socket) => {
     }
   });
 
+  // Remote playback controls (Previous / Play-Pause / Next) -> forwarded to YT Music extension
+  socket.on('room:control', ({ action }) => {
+    if (!currentRoomId || !action) return;
+    const room = rooms.get(currentRoomId);
+    if (!room) return;
+
+    if (action === 'next' && room.queue.length > 0) {
+      const nextTrack = room.queue.shift();
+      broadcastRoom(room);
+      if (room.extensionSocketId) {
+        io.to(room.extensionSocketId).emit('extension:play-track', nextTrack);
+      }
+      return;
+    }
+
+    if (room.extensionSocketId) {
+      io.to(room.extensionSocketId).emit('extension:control', { action });
+    }
+  });
+
   // Host toggles live audio stream
   socket.on('host:stream-started', () => {
     if (!currentRoomId) return;

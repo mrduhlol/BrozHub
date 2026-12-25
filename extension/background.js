@@ -40,6 +40,14 @@ function connect(serverUrl, roomCode) {
       }
     });
   });
+
+  socket.on('extension:control', ({ action }) => {
+    chrome.tabs.query({ url: 'https://music.youtube.com/*' }, (tabs) => {
+      if (tabs[0]?.id) {
+        chrome.tabs.sendMessage(tabs[0].id, { type: 'CONTROL', action }).catch?.(() => {});
+      }
+    });
+  });
 }
 
 // Receive Now Playing & Track Ended events from content.js

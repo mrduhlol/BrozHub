@@ -263,8 +263,8 @@ export default function VisualizerPanel({ analyserRef }) {
           />
           {!hasSignal && (
             <div className="pointer-events-none absolute inset-0 flex items-end justify-center pb-3">
-              <span className="font-mono text-[9px] uppercase tracking-[0.22em] text-zinc-600">
-                NO AUDIO SIGNAL
+              <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-zinc-500">
+                START AUDIO STREAM FOR LIVE FFT
               </span>
             </div>
           )}

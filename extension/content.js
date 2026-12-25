@@ -55,4 +55,23 @@
       }
     }
   }, 1000);
+
+  // Handle remote Previous / Play-Pause / Next commands from BrozHub room
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg?.type !== 'CONTROL') return;
+    if (msg.action === 'toggle') {
+      const btn = document.querySelector('#play-pause-button');
+      if (btn) btn.click();
+      else {
+        const video = document.querySelector('video');
+        if (video) (video.paused ? video.play() : video.pause());
+      }
+    } else if (msg.action === 'next') {
+      const btn = document.querySelector('.next-button');
+      if (btn) btn.click();
+    } else if (msg.action === 'prev') {
+      const btn = document.querySelector('.previous-button');
+      if (btn) btn.click();
+    }
+  });
 })();

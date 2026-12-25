@@ -4,6 +4,7 @@ import {
   Copy,
   Crown,
   Headphones,
+  Link2,
   ListMusic,
   LogOut,
   Plus,
@@ -27,7 +28,8 @@ const ICE_CONFIG = {
 
 export default function RoomView({ initialRoom, onLeave }) {
   const [room, setRoom] = useState(initialRoom);
-  const [copied, setCopied] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   // Search state
   const [query, setQuery] = useState('');
@@ -299,11 +301,17 @@ export default function RoomView({ initialRoom, onLeave }) {
     }
   };
 
-  const copyInvite = () => {
+  const copyCode = () => {
+    navigator.clipboard.writeText(room.id);
+    setCopiedCode(true);
+    setTimeout(() => setCopiedCode(false), 1800);
+  };
+
+  const copyLink = () => {
     const url = `${window.location.origin}?room=${room.id}`;
     navigator.clipboard.writeText(url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 1800);
   };
 
   const handleSearch = async (e) => {
@@ -339,12 +347,20 @@ export default function RoomView({ initialRoom, onLeave }) {
             <span className="text-base font-bold tracking-[0.18em]">BROZHUB</span>
             <span className="text-zinc-800">/</span>
             <button
-              onClick={copyInvite}
+              onClick={copyCode}
               className="inline-flex items-center gap-2 border border-zinc-800 bg-[#050505] px-3 py-1 font-mono text-xs font-bold tracking-[0.2em] text-zinc-200 transition hover:border-[#c4ff00] hover:text-[#c4ff00]"
-              title="Copy invite link"
+              title="Copy room code"
             >
               <span>{room.id}</span>
-              {copied ? <Check className="h-3.5 w-3.5 text-[#c4ff00]" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedCode ? <Check className="h-3.5 w-3.5 text-[#c4ff00]" /> : <Copy className="h-3.5 w-3.5" />}
+            </button>
+            <button
+              onClick={copyLink}
+              className="inline-flex items-center gap-1.5 border border-zinc-800 bg-[#050505] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-400 transition hover:border-[#c4ff00] hover:text-[#c4ff00]"
+              title="Copy full invite link"
+            >
+              {copiedLink ? <Check className="h-3.5 w-3.5 text-[#c4ff00]" /> : <Link2 className="h-3.5 w-3.5" />}
+              <span>{copiedLink ? 'COPIED' : 'COPY LINK'}</span>
             </button>
           </div>
 
@@ -382,7 +398,12 @@ export default function RoomView({ initialRoom, onLeave }) {
 
         {/* CENTER COLUMN: Album Cover + Progress Bar + Audio Controls + Queue */}
         <section className="space-y-4 lg:col-span-5">
-          <NowPlayingCard nowPlaying={room.nowPlaying} isStreamingAudio={room.isStreamingAudio} />
+          <NowPlayingCard
+            nowPlaying={room.nowPlaying}
+            isStreamingAudio={room.isStreamingAudio}
+            extensionConnected={room.extensionConnected}
+            onControl={(action) => socket.emit('room:control', { action })}
+          />
 
           {/* Audio Control Strip */}
           <div className="flex flex-wrap items-center justify-between gap-3 border border-zinc-900 bg-[#050505] px-4 py-3">
