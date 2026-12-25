@@ -19,6 +19,7 @@ import {
 import { SERVER_URL, socket } from '../lib/socket';
 import NowPlayingCard from './NowPlayingCard';
 import EqualizerPanel, { DEFAULT_EQ, EQ_FREQUENCIES } from './EqualizerPanel';
+import VisualizerPanel from './VisualizerPanel';
 
 const ICE_CONFIG = {
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
@@ -43,6 +44,7 @@ export default function RoomView({ initialRoom, onLeave }) {
   const audioRef = useRef(null);
   const audioCtxRef = useRef(null);
   const eqNodesRef = useRef(null);
+  const analyserRef = useRef(null);
   const [eq, setEq] = useState(DEFAULT_EQ);
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const [hasRemoteAudio, setHasRemoteAudio] = useState(false);
@@ -82,8 +84,12 @@ export default function RoomView({ initialRoom, onLeave }) {
       const treble = new BiquadFilterNode(ctx, { type: 'highshelf', frequency: 6000 });
       const compressor = ctx.createDynamicsCompressor();
       const gain = ctx.createGain();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.8;
+      analyserRef.current = analyser;
 
-      const chain = [source, ...filters, bass, treble, compressor, gain, ctx.destination];
+      const chain = [source, ...filters, bass, treble, compressor, gain, analyser, ctx.destination];
       for (let i = 0; i < chain.length - 1; i++) {
         chain[i].connect(chain[i + 1]);
       }
@@ -349,8 +355,8 @@ export default function RoomView({ initialRoom, onLeave }) {
         </div>
       </header>
 
-      {/* 3-Column Studio HUD: LEFT = Equalizer | CENTER = Album Cover + Queue | RIGHT = Members */}
-      <main className="mx-auto grid max-w-[1440px] gap-4 p-4 lg:grid-cols-12">
+      {/* 3-Column Studio HUD: LEFT = Equalizer | CENTER = Album Cover + Queue | RIGHT = Visualizer + Squad */}
+      <main className="mx-auto grid max-w-[1440px] items-start gap-4 p-4 lg:grid-cols-12">
         {/* LEFT COLUMN: Full Pulp-Style Equalizer */}
         <aside className="lg:col-span-4">
           <EqualizerPanel eq={eq} onChange={setEq} />
@@ -520,10 +526,15 @@ export default function RoomView({ initialRoom, onLeave }) {
           </div>
         </section>
 
-        {/* RIGHT COLUMN: Members Who Joined */}
-        <aside className="lg:col-span-3">
-          <div className="flex h-full flex-col border border-zinc-900 bg-black p-4">
-            <div className="mb-4 flex items-center justify-between border-b border-zinc-900 pb-3">
+        {/* RIGHT COLUMN: Live Visualizer on Top + Compact Squad Box Below */}
+        <aside className="space-y-4 lg:col-span-3">
+          <VisualizerPanel
+            analyserRef={analyserRef}
+            isPlaying={Boolean(room.nowPlaying?.isPlaying || room.isStreamingAudio)}
+          />
+
+          <div className="flex flex-col rounded-xl border border-[#1f1f23] bg-[#060608] p-4">
+            <div className="mb-3 flex items-center justify-between border-b border-[#18181b] pb-2.5">
               <div className="flex items-center gap-2">
                 <Users className="h-4 w-4 text-[#c4ff00]" />
                 <span className="text-xs font-bold uppercase tracking-[0.2em] text-white">
@@ -539,13 +550,13 @@ export default function RoomView({ initialRoom, onLeave }) {
               {room.members.map((m) => (
                 <div
                   key={m.id}
-                  className={`flex items-center justify-between border px-3 py-2.5 ${
+                  className={`flex items-center justify-between rounded-lg border px-3 py-2 ${
                     m.isHost
-                      ? 'border-[#c4ff00]/40 bg-[#050505]'
-                      : 'border-zinc-900 bg-[#050505]'
+                      ? 'border-[#c4ff00]/40 bg-black'
+                      : 'border-[#1a1a1e] bg-black'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex min-w-0 items-center gap-2.5">
                     <span
                       className={`h-2 w-2 shrink-0 rounded-full ${
                         m.isHost ? 'bg-[#c4ff00]' : 'bg-zinc-500'

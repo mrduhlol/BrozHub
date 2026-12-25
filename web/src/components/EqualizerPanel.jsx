@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Power, RotateCcw } from 'lucide-react';
 
 export const EQ_FREQUENCIES = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
@@ -20,7 +20,6 @@ export const DEFAULT_EQ = {
   limiter: true,
 };
 
-// Build a smooth Catmull-Rom / cubic bezier SVG path through the 10 band points
 function buildSmoothPath(pts) {
   if (pts.length < 2) return '';
   let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
@@ -29,12 +28,10 @@ function buildSmoothPath(pts) {
     const p1 = pts[i];
     const p2 = pts[i + 1];
     const p3 = pts[Math.min(pts.length - 1, i + 2)];
-
     const cp1x = p1.x + (p2.x - p0.x) / 6;
     const cp1y = p1.y + (p2.y - p0.y) / 6;
     const cp2x = p2.x - (p3.x - p1.x) / 6;
     const cp2y = p2.y - (p3.y - p1.y) / 6;
-
     d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
   }
   return d;
@@ -42,14 +39,83 @@ function buildSmoothPath(pts) {
 
 function getActivePreset(eq) {
   for (const [name, p] of Object.entries(EQ_PRESETS)) {
-    const sameBands = p.bands.every((v, i) => v === eq.bands[i]);
-    if (sameBands && p.bass === eq.bass && p.treble === eq.treble) return name;
+    if (p.bands.every((v, i) => v === eq.bands[i]) && p.bass === eq.bass && p.treble === eq.treble) {
+      return name;
+    }
   }
   return null;
 }
 
+// Custom Hardware-Style Vertical Fader (works identically in every browser, never hides track)
+function VerticalFader({ value, label, disabled, onChange, onReset }) {
+  const railRef = useRef(null);
+
+  const updateFromClientY = (clientY) => {
+    if (disabled || !railRef.current) return;
+    const rect = railRef.current.getBoundingClientRect();
+    const ratio = 1 - Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+    const db = Math.round(ratio * 24 - 12);
+    onChange(db);
+  };
+
+  const onPointerDown = (e) => {
+    if (disabled) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    updateFromClientY(e.clientY);
+  };
+
+  const onPointerMove = (e) => {
+    if (e.buttons !== 1 || disabled) return;
+    updateFromClientY(e.clientY);
+  };
+
+  const pct = ((value + 12) / 24) * 100; // 0% at -12dB, 50% at 0dB, 100% at +12dB
+  const fillBottom = value >= 0 ? 50 : pct;
+  const fillHeight = Math.abs(pct - 50);
+
+  return (
+    <div className="group flex flex-col items-center select-none">
+      <output className="mb-2 font-mono text-[10px] tabular-nums text-zinc-500 transition group-hover:text-[#c4ff00]">
+        {value > 0 ? `+${value}` : value}
+      </output>
+
+      <div
+        ref={railRef}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onDoubleClick={onReset}
+        title={`${label}Hz (drag or double-click to reset)`}
+        className={`relative flex h-[156px] w-7 items-center justify-center ${
+          disabled ? 'cursor-not-allowed opacity-40' : 'cursor-ns-resize'
+        }`}
+      >
+        {/* Background Rail Track */}
+        <div className="relative h-full w-[4px] rounded-full bg-[#1e1e22]">
+          {/* Center 0dB Tick */}
+          <span className="absolute left-1/2 top-1/2 h-[1px] w-3 -translate-x-1/2 -translate-y-1/2 bg-zinc-700" />
+          {/* Active Gain Fill from 0dB center */}
+          <div
+            className="absolute left-0 w-full rounded-full bg-[#c4ff00]"
+            style={{ bottom: `${fillBottom}%`, height: `${fillHeight}%` }}
+          />
+        </div>
+
+        {/* Tactile Hardware Fader Cap */}
+        <div
+          className="pointer-events-none absolute left-1/2 h-[9px] w-[20px] -translate-x-1/2 translate-y-1/2 rounded-[2px] border border-zinc-400 bg-gradient-to-b from-white to-zinc-300 shadow-[0_2px_6px_rgba(0,0,0,0.95)] transition-colors group-hover:border-[#c4ff00] group-hover:from-[#d9ff5c] group-hover:to-[#c4ff00]"
+          style={{ bottom: `${pct}%` }}
+        >
+          <span className="absolute left-1 right-1 top-1/2 h-[1px] -translate-y-1/2 bg-black/50" />
+        </div>
+      </div>
+
+      <span className="mt-2 font-mono text-[10px] text-zinc-400">{label}</span>
+    </div>
+  );
+}
+
 export default function EqualizerPanel({ eq, onChange }) {
-  const [tab, setTab] = useState('eq'); // 'eq' | 'sound'
+  const [tab, setTab] = useState('eq');
   const activePreset = getActivePreset(eq);
 
   const setBand = (index, value) => {
@@ -64,9 +130,8 @@ export default function EqualizerPanel({ eq, onChange }) {
     onChange({ ...eq, bands: [...p.bands], bass: p.bass, treble: p.treble });
   };
 
-  // SVG Graph geometry
   const width = 340;
-  const height = 96;
+  const height = 92;
   const padX = 12;
   const padY = 12;
   const pts = eq.bands.map((db, i) => ({
@@ -78,9 +143,9 @@ export default function EqualizerPanel({ eq, onChange }) {
   const fillPath = `${curvePath} L ${pts[pts.length - 1].x.toFixed(1)} ${height} L ${pts[0].x.toFixed(1)} ${height} Z`;
 
   return (
-    <div className="flex h-full flex-col rounded-xl border border-[#1f1f23] bg-[#060608] p-4">
-      {/* Top Bar: Tabs + Power/Reset */}
-      <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#18181b] pb-3">
+    <div className="flex flex-col rounded-xl border border-[#1f1f23] bg-[#060608] p-4">
+      {/* Top Bar */}
+      <div className="mb-3.5 flex items-center justify-between gap-2 border-b border-[#18181b] pb-3">
         <div className="flex items-center gap-1 rounded-lg bg-[#0d0d10] p-1">
           <button
             type="button"
@@ -127,17 +192,16 @@ export default function EqualizerPanel({ eq, onChange }) {
       </div>
 
       {tab === 'eq' ? (
-        <div className={`flex flex-1 flex-col transition-opacity ${eq.enabled ? 'opacity-100' : 'opacity-40'}`}>
-          {/* Smooth Pulp EQ Response Curve */}
+        <div className={`flex flex-col transition-opacity ${eq.enabled ? 'opacity-100' : 'opacity-40'}`}>
+          {/* Smooth EQ Curve */}
           <div className="relative mb-4 overflow-hidden rounded-lg border border-[#1a1a1e] bg-black">
-            <svg viewBox={`0 0 ${width} ${height}`} className="block h-[96px] w-full">
+            <svg viewBox={`0 0 ${width} ${height}`} className="block h-[92px] w-full">
               <defs>
                 <linearGradient id="pulpEqGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#c4ff00" stopOpacity="0.22" />
                   <stop offset="100%" stopColor="#c4ff00" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
-              {/* Horizontal dB reference lines */}
               <line x1="0" y1={padY} x2={width} y2={padY} stroke="#141417" strokeWidth="1" />
               <line
                 x1="0"
@@ -149,12 +213,8 @@ export default function EqualizerPanel({ eq, onChange }) {
                 strokeWidth="1"
               />
               <line x1="0" y1={height - padY} x2={width} y2={height - padY} stroke="#141417" strokeWidth="1" />
-
-              {/* Curve Fill & Stroke */}
               <path d={fillPath} fill="url(#pulpEqGrad)" />
               <path d={curvePath} fill="none" stroke="#c4ff00" strokeWidth="2" strokeLinecap="round" />
-
-              {/* Control Nodes */}
               {pts.map((p, i) => (
                 <circle key={i} cx={p.x} cy={p.y} r="2.6" fill="#ffffff" stroke="#000000" strokeWidth="1" />
               ))}
@@ -164,38 +224,28 @@ export default function EqualizerPanel({ eq, onChange }) {
             <div className="pointer-events-none absolute bottom-1 left-2 font-mono text-[9px] text-zinc-600">-12</div>
           </div>
 
-          {/* 10-Band Tactile Faders */}
+          {/* 10-Band Hardware Faders */}
           <div className="mb-3 grid grid-cols-10 gap-0.5">
             {eq.bands.map((db, i) => (
-              <div key={EQ_FREQUENCIES[i]} className="group flex flex-col items-center">
-                <output className="mb-1.5 font-mono text-[10px] text-zinc-500 transition group-hover:text-[#c4ff00]">
-                  {db > 0 ? `+${db}` : db}
-                </output>
-                <input
-                  type="range"
-                  min="-12"
-                  max="12"
-                  step="1"
-                  value={db}
-                  disabled={!eq.enabled}
-                  onChange={(e) => setBand(i, Number(e.target.value))}
-                  onDoubleClick={() => setBand(i, 0)}
-                  title={`${EQ_LABELS[i]}Hz (double-click to reset)`}
-                  className="eq-fader"
-                />
-                <span className="mt-2 font-mono text-[10px] text-zinc-400">{EQ_LABELS[i]}</span>
-              </div>
+              <VerticalFader
+                key={EQ_FREQUENCIES[i]}
+                value={db}
+                label={EQ_LABELS[i]}
+                disabled={!eq.enabled}
+                onChange={(val) => setBand(i, val)}
+                onReset={() => setBand(i, 0)}
+              />
             ))}
           </div>
 
-          <div className="mb-4 flex justify-between text-[10px] text-zinc-500">
+          <div className="mb-3.5 flex justify-between text-[10px] text-zinc-500">
             <span>Sub · Bass</span>
             <span>Vocals · Mid</span>
             <span>Air · Treble</span>
           </div>
 
-          {/* Quick Profile Pills (Exact Pulp style) */}
-          <div className="mt-auto grid grid-cols-5 gap-1.5">
+          {/* Preset Pills directly below (no empty gap!) */}
+          <div className="grid grid-cols-5 gap-1.5">
             {Object.keys(EQ_PRESETS).map((preset) => {
               const isActive = activePreset === preset;
               return (
@@ -217,16 +267,15 @@ export default function EqualizerPanel({ eq, onChange }) {
           </div>
         </div>
       ) : (
-        /* Sound Tab: Bass Shelf, Treble Shelf, Auto-Headroom Limiter */
-        <div className={`flex flex-1 flex-col gap-5 pt-2 transition-opacity ${eq.enabled ? 'opacity-100' : 'opacity-40'}`}>
-          <div className="rounded-lg border border-[#1a1a1e] bg-black p-4">
-            <div className="mb-2 flex items-center justify-between">
+        <div className={`flex flex-col gap-3.5 transition-opacity ${eq.enabled ? 'opacity-100' : 'opacity-40'}`}>
+          <div className="rounded-lg border border-[#1a1a1e] bg-black p-3.5">
+            <div className="mb-1.5 flex items-center justify-between">
               <span className="text-xs font-semibold text-white">Bass Shelf</span>
               <span className="font-mono text-xs text-[#c4ff00]">
                 {eq.bass > 0 ? `+${eq.bass} dB` : `${eq.bass} dB`}
               </span>
             </div>
-            <p className="mb-3 text-[11px] text-zinc-500">Low-end punch centered at 120 Hz</p>
+            <p className="mb-2.5 text-[11px] text-zinc-500">Low-end punch centered at 120 Hz</p>
             <input
               type="range"
               min="-12"
@@ -240,14 +289,14 @@ export default function EqualizerPanel({ eq, onChange }) {
             />
           </div>
 
-          <div className="rounded-lg border border-[#1a1a1e] bg-black p-4">
-            <div className="mb-2 flex items-center justify-between">
+          <div className="rounded-lg border border-[#1a1a1e] bg-black p-3.5">
+            <div className="mb-1.5 flex items-center justify-between">
               <span className="text-xs font-semibold text-white">Treble Shelf</span>
               <span className="font-mono text-xs text-[#c4ff00]">
                 {eq.treble > 0 ? `+${eq.treble} dB` : `${eq.treble} dB`}
               </span>
             </div>
-            <p className="mb-3 text-[11px] text-zinc-500">Clarity &amp; sparkle above 6 kHz</p>
+            <p className="mb-2.5 text-[11px] text-zinc-500">Clarity &amp; sparkle above 6 kHz</p>
             <input
               type="range"
               min="-12"
@@ -261,7 +310,7 @@ export default function EqualizerPanel({ eq, onChange }) {
             />
           </div>
 
-          <div className="flex items-center justify-between rounded-lg border border-[#1a1a1e] bg-black p-4">
+          <div className="flex items-center justify-between rounded-lg border border-[#1a1a1e] bg-black p-3.5">
             <div>
               <div className="text-xs font-semibold text-white">Auto-Headroom Limiter</div>
               <div className="text-[11px] text-zinc-500">Prevents clipping when boosting bass</div>
@@ -269,7 +318,7 @@ export default function EqualizerPanel({ eq, onChange }) {
             <button
               type="button"
               onClick={() => onChange({ ...eq, limiter: !eq.limiter })}
-              className={`rounded-lg border px-3 py-1.5 font-mono text-[11px] font-bold transition ${
+              className={`rounded-lg border px-3 py-1 font-mono text-[11px] font-bold transition ${
                 eq.limiter
                   ? 'border-[#c4ff00] bg-[#c4ff00] text-black'
                   : 'border-[#242428] bg-[#111114] text-zinc-500'
